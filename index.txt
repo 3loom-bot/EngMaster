@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>English Game</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: linear-gradient(to right, #667eea, #764ba2);
+  text-align: center;
+  padding: 20px;
+  color: white;
+}
+
+.card {
+  background: white;
+  color: #333;
+  padding: 20px;
+  border-radius: 20px;
+  max-width: 400px;
+  margin: auto;
+}
+
+button {
+  padding: 10px;
+  margin: 5px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.option {
+  background: #eee;
+  margin: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.correct { background: green; color: white; }
+.wrong { background: red; color: white; }
+
+.top {
+  margin-bottom: 10px;
+}
+</style>
+
+</head>
+<body>
+
+<div class="top">
+  ⭐ Score: <span id="score">0</span> |
+  🏆 Level: <span id="level">1</span>
+</div>
+
+<div class="card">
+  <h2 id="word">Word</h2>
+
+  <button onclick="speak()">🔊 نطق</button>
+
+  <p>اختار المعنى:</p>
+  <div id="options"></div>
+
+  <button onclick="newWord()">التالي</button>
+</div>
+
+<script>
+
+const words = [
+  {word:"Improve", meaning:"يتحسن"},
+  {word:"Travel", meaning:"يسافر"},
+  {word:"Learn", meaning:"يتعلم"},
+  {word:"Speak", meaning:"يتكلم"},
+  {word:"Write", meaning:"يكتب"},
+  {word:"Read", meaning:"يقرأ"},
+  {word:"Listen", meaning:"يستمع"}
+];
+
+let current;
+
+// تحميل التقدم
+let score = localStorage.getItem("score") || 0;
+let level = localStorage.getItem("level") || 1;
+
+document.getElementById("score").innerText = score;
+document.getElementById("level").innerText = level;
+
+// نطق
+function speak() {
+  let utter = new SpeechSynthesisUtterance(current.word);
+  utter.lang = "en-US";
+  speechSynthesis.speak(utter);
+}
+
+// كلمة جديدة
+function newWord() {
+  current = words[Math.floor(Math.random()*words.length)];
+  document.getElementById("word").innerText = current.word;
+
+  let shuffled = [...words].sort(() => 0.5 - Math.random()).slice(0,3);
+
+  if (!shuffled.find(w => w.meaning === current.meaning)) {
+    shuffled[0] = current;
+  }
+
+  let html = "";
+  shuffled.forEach(opt => {
+    html += `<div class="option" onclick="check(this,'${opt.meaning}')">${opt.meaning}</div>`;
+  });
+
+  document.getElementById("options").innerHTML = html;
+}
+
+// تحقق
+function check(el, ans) {
+  if (ans === current.meaning) {
+    el.classList.add("correct");
+    score++;
+
+    // كل 5 نقاط = مستوى جديد
+    if (score % 5 == 0) {
+      level++;
+    }
+
+  } else {
+    el.classList.add("wrong");
+  }
+
+  // حفظ
+  localStorage.setItem("score", score);
+  localStorage.setItem("level", level);
+
+  document.getElementById("score").innerText = score;
+  document.getElementById("level").innerText = level;
+}
+
+// أول تشغيل
+newWord();
+
+</script>
+
+</body>
+</html>
