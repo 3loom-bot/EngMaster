@@ -2,141 +2,201 @@
 <html lang="ar">
 <head>
 <meta charset="UTF-8">
-<title>English Game</title>
+<title>EngMaster</title>
 
 <style>
 body {
+  margin:0;
   font-family: Arial;
-  background: linear-gradient(to right, #667eea, #764ba2);
-  text-align: center;
-  padding: 20px;
-  color: white;
+  background: linear-gradient(to right,#667eea,#764ba2);
+  color:white;
+  text-align:center;
 }
+
+/* Splash */
+#splash {
+  position:fixed;
+  width:100%;
+  height:100%;
+  background: linear-gradient(to right,#667eea,#764ba2);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  z-index:999;
+}
+
+.logo {
+  width:120px;
+  animation: float 2s infinite;
+}
+
+@keyframes float {
+  0%,100%{transform:translateY(0);}
+  50%{transform:translateY(-15px);}
+}
+
+/* App */
+#app {display:none; padding:20px;}
 
 .card {
-  background: white;
-  color: #333;
-  padding: 20px;
-  border-radius: 20px;
-  max-width: 400px;
-  margin: auto;
-}
-
-button {
-  padding: 10px;
-  margin: 5px;
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
+  background:white;
+  color:#333;
+  padding:20px;
+  border-radius:20px;
+  max-width:400px;
+  margin:auto;
 }
 
 .option {
-  background: #eee;
-  margin: 8px;
-  padding: 10px;
-  border-radius: 10px;
-  cursor: pointer;
+  background:#eee;
+  margin:8px;
+  padding:10px;
+  border-radius:10px;
+  cursor:pointer;
 }
 
-.correct { background: green; color: white; }
-.wrong { background: red; color: white; }
+.correct {background:green;color:white;}
+.wrong {background:red;color:white;}
 
-.top {
-  margin-bottom: 10px;
-}
+.top {margin-bottom:10px;}
 </style>
-
 </head>
+
 <body>
 
+<!-- Splash -->
+<div id="splash">
+  <img src="logo.png" class="logo">
+  <h2>EngMaster</h2>
+  <p>Loading...</p>
+</div>
+
+<!-- App -->
+<div id="app">
+
 <div class="top">
-  ⭐ Score: <span id="score">0</span> |
-  🏆 Level: <span id="level">1</span>
+⭐ Score: <span id="score">0</span> |
+🏆 Level: <span id="level">1</span> |
+🔥 Streak: <span id="streak">0</span> |
+⏱️ <span id="timer">10</span>
 </div>
 
 <div class="card">
   <h2 id="word">Word</h2>
-
   <button onclick="speak()">🔊 نطق</button>
-
-  <p>اختار المعنى:</p>
   <div id="options"></div>
-
   <button onclick="newWord()">التالي</button>
+</div>
+
 </div>
 
 <script>
 
-const words = [
-  {word:"Improve", meaning:"يتحسن"},
-  {word:"Travel", meaning:"يسافر"},
-  {word:"Learn", meaning:"يتعلم"},
-  {word:"Speak", meaning:"يتكلم"},
-  {word:"Write", meaning:"يكتب"},
-  {word:"Read", meaning:"يقرأ"},
-  {word:"Listen", meaning:"يستمع"}
+const words=[
+{word:"Improve",meaning:"يتحسن"},
+{word:"Travel",meaning:"يسافر"},
+{word:"Learn",meaning:"يتعلم"},
+{word:"Speak",meaning:"يتكلم"},
+{word:"Write",meaning:"يكتب"},
+{word:"Read",meaning:"يقرأ"},
+{word:"Listen",meaning:"يستمع"}
 ];
 
 let current;
+let score=localStorage.getItem("score")||0;
+let level=localStorage.getItem("level")||1;
+let streak=localStorage.getItem("streak")||0;
 
-// تحميل التقدم
-let score = localStorage.getItem("score") || 0;
-let level = localStorage.getItem("level") || 1;
+document.getElementById("score").innerText=score;
+document.getElementById("level").innerText=level;
+document.getElementById("streak").innerText=streak;
 
-document.getElementById("score").innerText = score;
-document.getElementById("level").innerText = level;
+// صوت صح/غلط
+function sound(type){
+  let audio=new Audio(type==="ok"?
+  "https://www.soundjay.com/buttons/sounds/button-3.mp3":
+  "https://www.soundjay.com/buttons/sounds/button-10.mp3");
+  audio.play();
+}
 
 // نطق
-function speak() {
-  let utter = new SpeechSynthesisUtterance(current.word);
-  utter.lang = "en-US";
-  speechSynthesis.speak(utter);
+function speak(){
+  let u=new SpeechSynthesisUtterance(current.word);
+  u.lang="en-US";
+  speechSynthesis.speak(u);
+}
+
+// تايمر
+let time=10;
+let timerInterval;
+
+function startTimer(){
+  clearInterval(timerInterval);
+  time=10;
+  document.getElementById("timer").innerText=time;
+
+  timerInterval=setInterval(()=>{
+    time--;
+    document.getElementById("timer").innerText=time;
+
+    if(time<=0){
+      clearInterval(timerInterval);
+      newWord();
+    }
+  },1000);
 }
 
 // كلمة جديدة
-function newWord() {
-  current = words[Math.floor(Math.random()*words.length)];
-  document.getElementById("word").innerText = current.word;
+function newWord(){
+  current=words[Math.floor(Math.random()*words.length)];
+  document.getElementById("word").innerText=current.word;
 
-  let shuffled = [...words].sort(() => 0.5 - Math.random()).slice(0,3);
+  let shuffled=[...words].sort(()=>0.5-Math.random()).slice(0,3);
+  if(!shuffled.find(w=>w.meaning===current.meaning)){shuffled[0]=current;}
 
-  if (!shuffled.find(w => w.meaning === current.meaning)) {
-    shuffled[0] = current;
-  }
-
-  let html = "";
-  shuffled.forEach(opt => {
-    html += `<div class="option" onclick="check(this,'${opt.meaning}')">${opt.meaning}</div>`;
+  let html="";
+  shuffled.forEach(opt=>{
+    html+=`<div class="option" onclick="check(this,'${opt.meaning}')">${opt.meaning}</div>`;
   });
 
-  document.getElementById("options").innerHTML = html;
+  document.getElementById("options").innerHTML=html;
+  startTimer();
 }
 
 // تحقق
-function check(el, ans) {
-  if (ans === current.meaning) {
+function check(el,ans){
+  clearInterval(timerInterval);
+
+  if(ans===current.meaning){
     el.classList.add("correct");
+    sound("ok");
     score++;
+    streak++;
 
-    // كل 5 نقاط = مستوى جديد
-    if (score % 5 == 0) {
-      level++;
-    }
+    if(score%5==0){level++;}
 
-  } else {
+  }else{
     el.classList.add("wrong");
+    sound("wrong");
+    streak=0;
   }
 
-  // حفظ
-  localStorage.setItem("score", score);
-  localStorage.setItem("level", level);
+  localStorage.setItem("score",score);
+  localStorage.setItem("level",level);
+  localStorage.setItem("streak",streak);
 
-  document.getElementById("score").innerText = score;
-  document.getElementById("level").innerText = level;
+  document.getElementById("score").innerText=score;
+  document.getElementById("level").innerText=level;
+  document.getElementById("streak").innerText=streak;
 }
 
-// أول تشغيل
-newWord();
+// Splash
+setTimeout(()=>{
+  document.getElementById("splash").style.display="none";
+  document.getElementById("app").style.display="block";
+  newWord();
+},2500);
 
 </script>
 
